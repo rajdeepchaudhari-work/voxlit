@@ -607,8 +607,8 @@ export class TranscriptManager extends EventEmitter {
     const tail = Buffer.from(`\r\n--${boundary}--\r\n`)
     const body = Buffer.concat([fieldPart, wav, tail])
 
-    const isHttps = url.startsWith('https://')
-    const client = isHttps ? https : require('http') as typeof https
+    if (!url.startsWith('https://')) throw new Error('Voxlit Server URL must use HTTPS to protect audio data in transit')
+    const client = https
 
     console.log(`[Voxlit] POST ${url} body=${body.length}b`)
 
