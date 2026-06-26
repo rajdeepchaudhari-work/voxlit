@@ -38,12 +38,21 @@ export function registerHandlers(deps: {
 
   ipcMain.handle(IPC.GET_SETTINGS, () => store.store)
 
+  const ALLOWED_SETTING_KEYS = new Set<keyof VoxlitSettings>([
+    'hotkeyPrimary', 'hotkeyMode', 'transcriptionEngine', 'cloudProvider',
+    'openaiApiKey', 'localModel', 'vadSensitivity', 'fillerWordFilter',
+    'customDictionary', 'launchAtLogin', 'menubarOnly', 'hasCompletedOnboarding',
+    'voxlitServerUrl', 'voxlitServerToken', 'micDeviceUid', 'micGain',
+    'micGainMode', 'noiseSuppressionEnabled', 'chunkedTranscription',
+  ])
+
   ipcMain.handle(IPC.SET_SETTING, (_, key: keyof VoxlitSettings, value: unknown) => {
+    if (!ALLOWED_SETTING_KEYS.has(key)) throw new Error(`Invalid setting key: ${String(key)}`)
     store.set(key, value as VoxlitSettings[typeof key])
   })
 
   ipcMain.handle(IPC.GET_SESSIONS, (_, limit?: number, offset?: number) =>
-    sessionStore.getSessions(limit, offset)
+    sessionStore.getSessions(Math.min(limit ?? 50, 500), offset)
   )
 
   ipcMain.handle(IPC.GET_ENTRIES, (_, sessionId: string) =>
@@ -91,6 +100,7 @@ export function registerHandlers(deps: {
   })
 
   ipcMain.handle(IPC.GET_MODEL_STATUS, (_, name: string): ModelStatus => {
+    if (!MODEL_URLS[name]) throw new Error(`Unknown model: ${name}`)
     const path = modelPath(name)
     const exists = existsSync(path)
     const sizeBytes = exists ? statSync(path).size : 0
